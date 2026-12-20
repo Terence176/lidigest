@@ -27,7 +27,14 @@ struct ContentView: View {
                         loadError: $loadError,
                         reloadTrigger: $reloadTrigger,
                         onOpenExternalURL: { url in
-                            externalLink = ExternalLinkItem(url: url)
+                            let host = (url.host ?? "").lowercased()
+                            let scheme = (url.scheme ?? "").lowercased()
+                            // Jump directly into native Gemini iOS App via Universal Link (or non-http schemes)
+                            if host.contains("gemini.google.com") || (scheme != "http" && scheme != "https") {
+                                UIApplication.shared.open(url, options: [:], completionHandler: nil)
+                            } else {
+                                externalLink = ExternalLinkItem(url: url)
+                            }
                         }
                     )
                     .ignoresSafeArea(edges: .bottom)

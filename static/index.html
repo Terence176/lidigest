@@ -6,128 +6,86 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="LiDigest" />
-  <meta name="theme-color" content="#0f172a" />
+  <meta name="theme-color" content="#0b1120" />
   <link rel="manifest" href="/static/manifest.json" />
   <link rel="apple-touch-icon" href="/static/apple-touch-icon.png" />
   <title>LiDigest · 锂电顶刊日读</title>
   <link rel="stylesheet" href="/static/styles.css" />
 </head>
 <body>
-  <header class="topbar">
-    <div class="brand">
-      <div class="brand-logo">Li</div>
-      <div>
-        <h1>LiDigest · 锂电顶刊日读</h1>
-        <p class="subtitle">北京时间每日高分顶刊追踪 · 专题关键词雷达 · DeepSeek / Gemini 阅读助手</p>
-      </div>
-    </div>
-    <div class="topbar-actions">
-      <button id="btnAutoRun" class="btn btn-accent">⚡ 一键全自动（同步+总结）</button>
-      <button id="btnSyncAll" class="btn btn-primary">⟳ 仅同步论文</button>
-      <label class="btn btn-secondary file-btn">
-        📄 导入本地 PDF
-        <input id="standalonePdfInput" type="file" accept=".pdf" hidden />
-      </label>
-      <button id="btnExportMd" class="btn btn-ghost">⬇ 导出 Markdown</button>
-    </div>
-  </header>
-
   <div id="syncBanner" class="sync-banner hidden"></div>
 
-  <main class="container">
-    <section class="stats-row">
-      <div class="stat-card">
-        <span class="stat-label">今日顶刊新论文（北京时间）</span>
-        <strong id="statToday">0</strong>
-      </div>
-      <div class="stat-card">
-        <span class="stat-label">今日命中我的专题</span>
-        <strong id="statTodayTopics">0</strong>
-      </div>
-      <div class="stat-card">
-        <span class="stat-label">已完成 AI 总结</span>
-        <strong id="statSummarized">0</strong>
-      </div>
-      <div class="stat-card">
-        <span class="stat-label">论文库总计 / 免费 OA</span>
-        <strong><span id="statTotal">0</span> <span class="muted" style="font-size:14px;">/ <span id="statOA">0</span></span></strong>
-      </div>
-    </section>
-
-    <nav class="tabs">
-      <button class="tab active" data-tab="papers">📅 每日顶刊日报</button>
-      <button class="tab" data-tab="topics">🎯 关键词专题</button>
-      <button class="tab" data-tab="sources">🛰 高分期刊源 (27)</button>
-      <button class="tab" data-tab="settings">✨ AI 自动总结设置</button>
-    </nav>
-
-    <!-- TAB 1: PAPERS -->
-    <section id="tab-papers" class="tab-panel active">
-      <!-- Beijing Time Date Bar -->
-      <div class="daily-bar">
-        <div class="chip-group" id="dateChips">
-          <button class="chip active" data-date="today" id="chipToday">📅 今天（北京时间）</button>
-          <button class="chip" data-date="yesterday">昨天</button>
-          <button class="chip" data-date="3d">近 3 天</button>
-          <button class="chip" data-date="7d">近 7 天</button>
-          <button class="chip" data-date="all">全部历史</button>
+  <!-- ===================== TAB 1: 日报（沉浸式阅读流） ===================== -->
+  <section id="tab-papers" class="tab-panel active">
+    <header class="feed-header">
+      <div class="feed-header-top">
+        <div class="date-pills" id="dateChips">
+          <button class="pill active" data-date="today" id="chipToday">今天</button>
+          <button class="pill" data-date="yesterday">昨天</button>
+          <button class="pill" data-date="3d">近3天</button>
+          <button class="pill" data-date="7d">近7天</button>
+          <button class="pill" data-date="all">全部</button>
         </div>
-        <div class="daily-bar-right">
-          <select id="exactDateSelect" style="width:auto;min-width:165px;">
-            <option value="">按北京日期跳转...</option>
+        <div class="header-icon-actions">
+          <button id="btnWakeDeepSeek" class="icon-btn icon-btn-ds" title="快速唤醒 DeepSeek">🧠</button>
+          <button id="btnToggleFilter" class="icon-btn" title="搜索与筛选">🔍</button>
+          <button id="btnQuickActions" class="icon-btn" title="同步与快捷操作">⚡</button>
+        </div>
+      </div>
+
+      <!-- Single-row horizontally scrollable topic pills -->
+      <div class="topic-scroll" id="topicChips"></div>
+
+      <!-- Collapsible Search & Filter Drawer -->
+      <div id="filterDrawer" class="filter-drawer hidden">
+        <input id="searchInput" type="text" placeholder="搜索中英文标题、摘要、作者、关键词..." />
+        <div class="drawer-row">
+          <select id="journalSelect"><option value="">全部期刊</option></select>
+          <select id="sortSelect">
+            <option value="relevance">按专题相关度</option>
+            <option value="date">按发表时间</option>
           </select>
-          <button id="btnTranslateTitles" class="btn btn-secondary btn-sm">🌐 翻译当前标题</button>
-          <button id="btnPackVisibleGemini" class="btn btn-primary btn-sm">✨ 打包当前列表发给网页端 Gemini</button>
+        </div>
+        <div class="drawer-row">
+          <select id="exactDateSelect"><option value="">按北京日期跳转...</option></select>
+          <select id="statusSelect">
+            <option value="all">全部状态</option>
+            <option value="unsummarized">仅看未总结</option>
+            <option value="summarized">仅看已总结</option>
+            <option value="starred">★ 仅看收藏</option>
+            <option value="oa">仅看免费 OA PDF</option>
+          </select>
         </div>
       </div>
+    </header>
 
-      <!-- Custom Topic Radar Bar -->
-      <div class="topic-bar">
-        <span class="muted" style="white-space:nowrap;">🎯 专题筛选：</span>
-        <div class="chip-group" id="topicChips"></div>
-      </div>
-
-      <div class="toolbar">
-        <input id="searchInput" type="text" placeholder="在当前日期中搜索标题、摘要、作者、关键词（如 pressure / recovery / LLZO）..." />
-        <select id="journalSelect">
-          <option value="">全部期刊</option>
-        </select>
-        <select id="sortSelect">
-          <option value="relevance">按专题相关度</option>
-          <option value="date">按发表时间</option>
-        </select>
-      </div>
-
-      <div class="filter-bar">
-        <div class="chip-group" id="filterChips">
-          <button class="chip active" data-filter="all">全部状态</button>
-          <button class="chip" data-filter="unsummarized">待总结</button>
-          <button class="chip" data-filter="summarized">已总结</button>
-          <button class="chip" data-filter="starred">★ 收藏</button>
-          <button class="chip" data-filter="oa">免费 OA PDF</button>
-        </div>
-        <div class="batch-actions">
-          <span id="selectedCount" class="muted">已选 0 篇</span>
-          <button id="btnBatchGemini" class="btn btn-accent btn-sm" disabled>✨ 批量送入 AI / 网页端 Gemini</button>
-          <button id="btnClearSelection" class="btn btn-ghost btn-sm hidden">取消选择</button>
+    <main class="feed-container">
+      <div class="feed-subbar">
+        <span id="feedSummaryText" class="muted">加载中...</span>
+        <div class="feed-subbar-right">
+          <button id="btnPackVisibleGemini" class="mini-link">✨ 打包发给 Gemini</button>
+          <button id="btnTranslateTitles" class="mini-link">🌐 翻译标题</button>
         </div>
       </div>
-
       <div id="paperList" class="paper-list"></div>
-    </section>
+    </main>
+  </section>
 
-    <!-- TAB 2: CUSTOM KEYWORD TOPICS -->
-    <section id="tab-topics" class="tab-panel">
+  <!-- ===================== TAB 2: 专题（关键词雷达） ===================== -->
+  <section id="tab-topics" class="tab-panel">
+    <header class="page-header">
+      <h1>🎯 关键词专题</h1>
+      <button id="btnRecomputeTopics" class="btn btn-secondary btn-sm">🔄 重新匹配</button>
+    </header>
+    <main class="page-container">
       <div class="panel-card">
-        <h2>🎯 添加自定义锂电池关键词专题</h2>
-        <p class="hint">
-          系统采用<strong>「锂电池基础词 AND 你的专题词」</strong>两层精准匹配：比如填 <code>pressure, hydrostatic</code>，只会在锂电池顶刊论文里抓力学/压力相关文章，绝不会混进无关领域。添加或修改后会自动重新打标，无需重新联网。
-        </p>
+        <h3>添加新研究专题</h3>
+        <p class="hint">自动采用「锂电池基础词 AND 你的专题词」精准过滤，添加后秒级生效。</p>
         <form id="addTopicForm">
           <div class="form-grid">
             <label>
               专题名称 *
-              <input name="name" required placeholder="例如：硅碳负极 / 热失控 / 快充" />
+              <input name="name" required placeholder="例如：硅碳负极 / 快充 / 热失控" />
             </label>
             <label>
               标签颜色
@@ -142,289 +100,363 @@
             </label>
           </div>
           <label>
-            匹配关键词（英文逗号分隔，不区分大小写）*
-            <textarea name="keywords" rows="2" required placeholder="例如：fast charging, lithium plating, extreme fast charging, 6C, high rate"></textarea>
+            关键词（英文逗号分隔）*
+            <textarea name="keywords" rows="2" required placeholder="例如：fast charging, lithium plating, 6C"></textarea>
           </label>
-          <div class="form-actions" style="display:flex;gap:10px;">
-            <button type="submit" class="btn btn-primary">+ 添加专题并立即匹配</button>
-            <button type="button" id="btnRecomputeTopics" class="btn btn-secondary">🔄 重新匹配本地所有论文</button>
-          </div>
+          <button type="submit" class="btn btn-primary" style="width:100%;">+ 添加专题并立即匹配</button>
         </form>
       </div>
 
-      <div class="panel-card">
-        <div class="card-header-row">
-          <h2>已配置的专题雷达</h2>
-          <span class="muted">可随时编辑关键词、开关或删除</span>
-        </div>
-        <div id="topicList" class="source-list"></div>
-      </div>
-    </section>
+      <div id="topicList" class="source-list"></div>
+    </main>
+  </section>
 
-    <!-- TAB 2: SOURCES -->
-    <section id="tab-sources" class="tab-panel">
-      <div class="panel-card">
-        <h2>添加自定义期刊 / 论文源（100% 免费、免人机验证）</h2>
-        <p class="hint">
-          支持两种免验证接入方式：<strong>① 官方 RSS 链接</strong>（任意期刊/预印本 RSS）；<strong>② OpenAlex / Crossref 免费学术 API</strong>（只需填期刊 ISSN，即可稳定拉取 Elsevier / Wiley / ACS / Nature / Cell 等期刊最新论文）。
-        </p>
-        <form id="addSourceForm" class="source-form">
+  <!-- ===================== TAB 3: 期刊（高分期刊库） ===================== -->
+  <section id="tab-sources" class="tab-panel">
+    <header class="page-header">
+      <h1>🛰 高分顶刊库</h1>
+      <button id="btnSyncFromSources" class="btn btn-primary btn-sm">⟳ 同步全部</button>
+    </header>
+    <main class="page-container">
+      <details class="panel-card collapsible-card">
+        <summary><strong>+ 添加自定义期刊 / RSS 源</strong></summary>
+        <form id="addSourceForm" style="margin-top:14px;">
           <div class="form-grid">
             <label>
-              期刊 / 源名称 *
+              期刊名称 *
               <input name="name" required placeholder="例如：Journal of The Electrochemical Society" />
             </label>
             <label>
               接入方式 *
               <select name="source_type" id="newSourceType">
-                <option value="rss">官方 RSS / Atom 订阅源</option>
                 <option value="openalex">OpenAlex 期刊 API（填 ISSN，推荐）</option>
+                <option value="rss">官方 RSS / Atom 链接</option>
                 <option value="crossref">Crossref 期刊 API（填 ISSN）</option>
-                <option value="openalex_global">OpenAlex 全网锂电池检索</option>
               </select>
             </label>
-            <label id="urlFieldWrap">
+            <label id="urlFieldWrap" class="hidden">
               RSS 链接 URL
               <input name="url" placeholder="https://..." />
             </label>
             <label id="issnFieldWrap">
-              期刊 ISSN（API 模式必填）
+              期刊 ISSN
               <input name="issn" placeholder="例如：1945-7111" />
             </label>
             <label>
               分类标签
-              <input name="category" value="自定义期刊" />
-            </label>
-            <label class="checkbox-label">
-              <input type="checkbox" name="require_keyword_match" checked />
-              仅保留匹配锂电池关键词的论文
+              <input name="category" value="自定义顶刊" />
             </label>
           </div>
-          <label>
-            备注（可选）
-            <input name="notes" placeholder="例如：重点关注软包锂金属负极" />
+          <label class="checkbox-label">
+            <input type="checkbox" name="require_keyword_match" checked />
+            仅保留匹配锂电池关键词的论文
           </label>
-          <div class="form-actions">
-            <button type="submit" class="btn btn-primary">+ 添加期刊源</button>
-          </div>
+          <button type="submit" class="btn btn-primary" style="width:100%;">+ 保存自定义期刊</button>
         </form>
-      </div>
+      </details>
 
-      <div class="panel-card">
-        <div class="card-header-row">
-          <h2>已配置的期刊与订阅源</h2>
-          <span class="muted">开关可随时启用/停用，支持单个期刊单独同步</span>
+      <div id="sourceList" class="source-list"></div>
+    </main>
+  </section>
+
+  <!-- ===================== TAB 4: 我的（工作台 & 设置） ===================== -->
+  <section id="tab-settings" class="tab-panel">
+    <header class="page-header">
+      <h1>👤 我的与设置</h1>
+    </header>
+    <main class="page-container">
+      <!-- Stats Overview -->
+      <section class="stats-grid">
+        <div class="stat-tile">
+          <strong id="statToday">0</strong>
+          <span>今日顶刊</span>
         </div>
-        <div id="sourceList" class="source-list"></div>
-      </div>
-    </section>
+        <div class="stat-tile">
+          <strong id="statTodayTopics">0</strong>
+          <span>命中专题</span>
+        </div>
+        <div class="stat-tile">
+          <strong id="statSummarized">0</strong>
+          <span>已总结</span>
+        </div>
+        <div class="stat-tile">
+          <strong id="statTotal">0</strong>
+          <span>累计收录</span>
+        </div>
+      </section>
 
-    <!-- TAB 3: SETTINGS & AI FRAMEWORK -->
-    <section id="tab-settings" class="tab-panel">
+      <!-- Action Hub -->
       <div class="panel-card">
-        <h2>✨ 全自动 AI 论文总结设置（支持 DeepSeek / Gemini / 本地 Ollama）</h2>
-        <p class="hint">
-          填入你的 <strong>DeepSeek API Key</strong>（或 Google AI Studio 免费 Gemini Key），点击测试连通并保存，软件就会每天自动拉取最新锂电池论文并逐篇生成中文科研总结，全程无需手动参与。
-        </p>
+        <h3>快捷工作台</h3>
+        <div class="action-grid">
+          <button id="btnAutoRun" class="btn btn-accent">⚡ 一键全自动（同步+总结）</button>
+          <button id="btnSyncAll" class="btn btn-primary">⟳ 仅同步最新顶刊</button>
+          <label class="btn btn-secondary file-btn">
+            📄 导入本地 PDF 精读
+            <input id="standalonePdfInput" type="file" accept=".pdf" hidden />
+          </label>
+          <button id="btnExportMd" class="btn btn-secondary">⬇ 导出今日 Markdown</button>
+        </div>
+      </div>
 
-        <form id="settingsForm" class="settings-form">
-          <div class="form-grid">
-            <label>
-              当前启用的总结引擎（可随时切换）
-              <select name="summarizer_provider" id="providerSelect"></select>
-            </label>
-          </div>
+      <!-- AI & Schedule Settings -->
+      <div class="panel-card">
+        <h3>🔵 AI 总结引擎与定时（DeepSeek / Gemini）</h3>
+        <form id="settingsForm">
+          <label>
+            当前启用的总结引擎
+            <select name="summarizer_provider" id="providerSelect"></select>
+          </label>
           <div id="providerDesc" class="provider-desc"></div>
 
-          <h3>🔵 DeepSeek API 配置（高额度、中文总结极强）</h3>
           <div class="form-grid">
             <label>
               DeepSeek API Key
               <input name="deepseek_api_key" id="deepseekApiKeyInput" type="password" placeholder="sk-..." />
             </label>
             <label>
-              DeepSeek 模型
-              <select name="deepseek_api_model" id="deepseekApiModelSelect">
-                <option value="deepseek-flash">deepseek-flash（V4.1-Flash · 最便宜、极快且中文极强，推荐）</option>
-                <option value="deepseek-v4-pro">deepseek-v4-pro（V4-Pro · 深度推理精读，价格约 3~4 倍）</option>
+              DeepSeek 思考等级（可随时在唤醒面板切换）
+              <select name="deepseek_thinking_level" id="deepseekThinkingSelect">
+                <option value="fast">⚡ 极速模式（deepseek-flash 非思考 · 最便宜最快）</option>
+                <option value="medium">🧠 标准思考（deepseek-flash 深度思考 · 推荐）</option>
+                <option value="deep">🔬 深度精读（deepseek-v4-pro 旗舰推理）</option>
               </select>
             </label>
             <label>
-              DeepSeek 接口地址（官方默认无需修改）
+              DeepSeek 接口地址
               <input name="deepseek_base_url" id="deepseekBaseUrlInput" placeholder="https://api.deepseek.com" />
             </label>
             <div style="display:flex;align-items:flex-end;padding-bottom:10px;">
-              <button type="button" id="btnTestDeepSeek" class="btn btn-primary" style="width:100%;">🧪 测试 DeepSeek 连通性</button>
+              <button type="button" id="btnTestDeepSeek" class="btn btn-secondary" style="width:100%;">🧪 测试 DeepSeek 连通性</button>
             </div>
           </div>
 
-          <details class="advanced-box">
-            <summary>可选备用：Google Gemini 免费官方 API 配置（Google AI Studio）</summary>
-            <div class="form-grid" style="margin-top: 12px;">
-              <label>
-                Gemini 免费 API Key（<a href="https://aistudio.google.com/apikey" target="_blank" style="color:#60a5fa;">免费领取</a>）
-                <input name="gemini_api_key" id="geminiApiKeyInput" type="password" placeholder="AIzaSy..." />
-              </label>
-              <label>
-                Gemini 免费模型
-                <select name="gemini_api_model" id="geminiApiModelSelect">
-                  <option value="gemini-2.5-flash">gemini-2.5-flash</option>
-                  <option value="gemini-2.5-flash-lite">gemini-2.5-flash-lite</option>
-                  <option value="gemini-2.0-flash">gemini-2.0-flash</option>
-                </select>
-              </label>
-              <div style="display:flex;align-items:flex-end;padding-bottom:10px;">
-                <button type="button" id="btnTestGemini" class="btn btn-secondary" style="width:100%;">🧪 测试 Gemini 连通性</button>
-              </div>
-            </div>
-          </details>
-
           <hr class="divider" />
-          <h3>⏰ 每日全自动定时任务（无需个人参与）</h3>
+          <h3>⏰ 每日自动定时（北京时间）</h3>
           <div class="form-grid">
             <label>
-              开启每日自动同步 + 自动总结
+              开启每日自动同步 + 总结
               <select name="auto_daily_enabled">
-                <option value="1">已开启（每天定时自动跑完）</option>
-                <option value="0">已关闭（仅手动触发）</option>
+                <option value="1">已开启（推荐）</option>
+                <option value="0">已关闭</option>
               </select>
             </label>
             <label>
-              每天自动运行时间（北京时间 24小时制，18:00后为半价非高峰）
+              每天自动运行时间（18:00 后半价）
               <input name="auto_daily_time" type="time" value="22:00" />
             </label>
             <label>
-              每次最多自动总结新论文篇数
+              单次最多自动总结篇数
               <input name="auto_max_summarize_per_run" type="number" min="1" max="100" />
             </label>
             <label>
-              每篇请求间隔（秒，防触发免费版限速）
-              <input name="auto_request_interval_sec" type="number" min="1" max="30" />
-            </label>
-          </div>
-          <p class="hint">
-            提示：软件保持打开时会在设定时间自动执行；若希望电脑关闭浏览器也能每天晚上 22:00（半价时段）后台静默跑完，双击项目目录下的 <code>register_daily_task.bat</code> 即可注册 Windows 每日定时任务。
-          </p>
-
-          <hr class="divider" />
-          <h3>锂电池检索与过滤配置</h3>
-          <div class="form-grid">
-            <label>
-              OpenAlex / 全网检索主关键词
-              <input name="openalex_query" placeholder="lithium battery" />
-            </label>
-            <label>
-              默认回溯天数（天）
+              默认同步回溯天数（天）
               <input name="lookback_days" type="number" min="1" max="365" />
             </label>
-            <label>
-              每个期刊单次最多拉取篇数
-              <input name="max_per_source" type="number" min="5" max="60" />
-            </label>
-            <label>
-              网页端 Gemini 备用地址
-              <input name="gemini_web_url" placeholder="https://gemini.google.com/app" />
-            </label>
           </div>
 
-          <label>
-            锂电池匹配关键词（英文逗号分隔，标题命中 +3 分，摘要命中 +1 分）
-            <textarea name="include_keywords" rows="3"></textarea>
-          </label>
-
-          <label>
-            排除关键词（逗号分隔，命中则跳过）
-            <input name="exclude_keywords" />
-          </label>
-
-          <hr class="divider" />
-          <h3>Gemini 科研阅读提示词模板</h3>
-          <label>
-            单篇精读提示词模板（可用占位符：<code>{title}</code> <code>{journal}</code> <code>{published_date}</code> <code>{authors}</code> <code>{url}</code> <code>{content}</code>）
-            <textarea name="gemini_prompt_template" rows="8"></textarea>
-          </label>
-          <label>
-            批量速览提示词模板（保留 <code>[PAPER_ID: id]</code> 即可一键自动拆分保存）
-            <textarea name="batch_prompt_template" rows="7"></textarea>
-          </label>
-
           <details class="advanced-box">
-            <summary>可选扩展：本地免费 Ollama / OpenAI 兼容免费 API 配置（预留）</summary>
-            <div class="form-grid" style="margin-top: 12px;">
+            <summary>高级设置：提示词模板 / 关键词 / Gemini 备用 API / Ollama</summary>
+            <div style="margin-top:12px;">
               <label>
-                Ollama 本地地址
-                <input name="ollama_url" placeholder="http://127.0.0.1:11434" />
+                锂电池基础词（英文逗号分隔）
+                <textarea name="include_keywords" rows="2"></textarea>
               </label>
               <label>
-                Ollama 模型名
-                <input name="ollama_model" placeholder="qwen2.5:7b" />
+                排除关键词
+                <input name="exclude_keywords" />
               </label>
               <label>
-                API Base URL（可选）
-                <input name="api_base_url" placeholder="https://generativelanguage.googleapis.com/v1beta/openai" />
+                单篇 Gemini 查原文提示词模板
+                <textarea name="gemini_prompt_template" rows="6"></textarea>
               </label>
               <label>
-                API Model（可选）
-                <input name="api_model" placeholder="gemini-2.5-flash" />
+                批量 Gemini 查原文提示词模板
+                <textarea name="batch_prompt_template" rows="5"></textarea>
               </label>
-              <label>
-                API Key（可选，留空即可）
-                <input name="api_key" type="password" placeholder="使用网页端 Gemini 时无需填写" />
-              </label>
+              <div class="form-grid">
+                <label>
+                  Gemini 免费 API Key（可选）
+                  <input name="gemini_api_key" id="geminiApiKeyInput" type="password" placeholder="AIzaSy..." />
+                </label>
+                <label>
+                  Gemini 模型
+                  <select name="gemini_api_model" id="geminiApiModelSelect">
+                    <option value="gemini-2.5-flash">gemini-2.5-flash</option>
+                    <option value="gemini-2.5-flash-lite">gemini-2.5-flash-lite</option>
+                    <option value="gemini-2.0-flash">gemini-2.0-flash</option>
+                  </select>
+                </label>
+                <label>
+                  请求间隔（秒）
+                  <input name="auto_request_interval_sec" type="number" min="1" max="30" />
+                </label>
+                <label>
+                  每源拉取上限
+                  <input name="max_per_source" type="number" min="5" max="60" />
+                </label>
+                <label>
+                  OpenAlex 主检索词
+                  <input name="openalex_query" />
+                </label>
+                <label>
+                  网页端 Gemini 地址
+                  <input name="gemini_web_url" />
+                </label>
+                <label>
+                  Ollama 地址（本地可选）
+                  <input name="ollama_url" />
+                </label>
+                <label>
+                  Ollama 模型
+                  <input name="ollama_model" />
+                </label>
+              </div>
+              <button type="button" id="btnTestGemini" class="btn btn-secondary btn-sm" style="margin-top:6px;">🧪 测试 Gemini 连通性</button>
             </div>
           </details>
 
-          <div class="form-actions">
-            <button type="submit" class="btn btn-primary">💾 保存设置</button>
-          </div>
+          <button type="submit" class="btn btn-primary" style="width:100%;margin-top:10px;">💾 保存所有设置</button>
         </form>
       </div>
-    </section>
-  </main>
+    </main>
+  </section>
 
-  <!-- WEB GEMINI MODAL -->
+  <!-- ===================== FULL-SCREEN READER DETAIL VIEW ===================== -->
+  <div id="readerOverlay" class="reader-overlay hidden">
+    <header class="reader-topbar">
+      <button id="btnCloseReader" class="icon-btn">←</button>
+      <span id="readerJournal" class="reader-journal-title">论文精读</span>
+      <button id="btnReaderStar" class="icon-btn">☆</button>
+    </header>
+    <article id="readerBody" class="reader-body"></article>
+    <footer class="reader-bottombar">
+      <button id="btnReaderDeepSeekChat" class="btn btn-primary btn-sm">🧠 问 DeepSeek</button>
+      <button id="btnReaderAuto" class="btn btn-accent btn-sm">🤖 生成总结</button>
+      <button id="btnReaderGemini" class="btn btn-secondary btn-sm">✨ Gemini 查原文</button>
+      <a id="btnReaderOriginal" class="btn btn-secondary btn-sm" href="#" target="_blank">📄 原文</a>
+      <label class="btn btn-secondary btn-sm file-btn">
+        📎 PDF
+        <input id="readerPdfInput" type="file" accept=".pdf" hidden />
+      </label>
+    </footer>
+  </div>
+
+  <!-- ===================== DEEPSEEK QUICK-WAKE ASSISTANT DRAWER ===================== -->
+  <div id="dsDrawer" class="ds-drawer hidden">
+    <div class="sheet-backdrop" id="dsDrawerBackdrop"></div>
+    <div class="ds-panel">
+      <div class="ds-header">
+        <div class="ds-title-wrap">
+          <strong>🧠 DeepSeek 科研助手</strong>
+          <span id="dsContextBadge" class="ds-context-badge hidden"></span>
+        </div>
+        <div style="display:flex;gap:6px;">
+          <button id="btnClearDsChat" class="icon-btn" title="清空对话">🗑</button>
+          <button id="btnCloseDsDrawer" class="icon-btn">✕</button>
+        </div>
+      </div>
+
+      <!-- Thinking Level Switcher -->
+      <div class="ds-level-bar" id="dsLevelBar">
+        <button class="ds-level-btn" data-level="fast">⚡ 极速</button>
+        <button class="ds-level-btn active" data-level="medium">🧠 标准思考</button>
+        <button class="ds-level-btn" data-level="deep">🔬 深度 Pro</button>
+      </div>
+
+      <!-- Quick Prompt Chips -->
+      <div class="ds-quick-prompts" id="dsQuickPrompts">
+        <button class="chip" data-q="用通俗易懂的中文讲清楚这篇文献的核心机理与创新点">解释核心机理</button>
+        <button class="chip" data-q="把这篇文献里的关键电化学/力学量化指标整理成清单">提炼关键数据</button>
+        <button class="chip" data-q="分析这篇文献的局限性，并给出我做锂金属/压力实验的借鉴思路">实验借鉴思路</button>
+        <button class="chip" data-q="总结近期锂电池压力调控与容量恢复的主流研究进展">领域进展速问</button>
+      </div>
+
+      <!-- Messages -->
+      <div id="dsMessages" class="ds-messages"></div>
+
+      <!-- Input -->
+      <div class="ds-input-bar">
+        <input id="dsInput" type="text" placeholder="直接问 DeepSeek 任何锂电池或当前论文问题..." />
+        <button id="btnSendDs" class="btn btn-primary btn-sm">发送</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================== QUICK ACTION SHEET ===================== -->
+  <div id="actionSheet" class="sheet hidden">
+    <div class="sheet-backdrop" id="actionSheetBackdrop"></div>
+    <div class="sheet-panel">
+      <div class="sheet-handle"></div>
+      <h3>快捷操作</h3>
+      <button id="sheetAutoRun" class="sheet-btn sheet-btn-accent">⚡ 一键全自动（同步最新顶刊 + AI 总结）</button>
+      <button id="sheetSyncOnly" class="sheet-btn">⟳ 仅同步最新顶刊论文</button>
+      <button id="sheetTranslate" class="sheet-btn">🌐 一键翻译当前列表标题</button>
+      <button id="sheetPackGemini" class="sheet-btn">✨ 打包当前列表发给网页端 Gemini</button>
+      <button id="sheetCancel" class="sheet-btn sheet-btn-cancel">取消</button>
+    </div>
+  </div>
+
+  <!-- ===================== WEB GEMINI MODAL ===================== -->
   <div id="geminiModal" class="modal hidden">
     <div class="modal-backdrop" id="modalBackdrop"></div>
     <div class="modal-content">
       <div class="modal-header">
         <div>
-          <h2 id="modalTitle">✨ 网页端 Gemini 论文阅读</h2>
+          <h2 id="modalTitle">✨ 网页端 Gemini 查原文总结</h2>
           <p id="modalSubtitle" class="muted"></p>
         </div>
-        <button id="btnCloseModal" class="btn btn-ghost">✕</button>
+        <button id="btnCloseModal" class="icon-btn">✕</button>
       </div>
-
       <div class="modal-body">
         <div class="step-box">
           <div class="step-header">
-            <span class="step-badge">第 1 步</span>
-            <strong>复制科研阅读提示词并打开网页端 Gemini</strong>
+            <span class="step-badge">1</span>
+            <strong>复制提示词并打开 Gemini</strong>
             <div class="step-actions">
-              <button id="btnCopyPrompt" class="btn btn-secondary btn-sm">📋 仅复制提示词</button>
-              <button id="btnCopyAndOpenGemini" class="btn btn-primary btn-sm">🚀 复制并打开 Gemini 网页版</button>
+              <button id="btnCopyPrompt" class="btn btn-secondary btn-sm">📋 复制</button>
+              <button id="btnCopyAndOpenGemini" class="btn btn-primary btn-sm">🚀 复制并跳转 Gemini</button>
             </div>
           </div>
-          <textarea id="modalPromptText" rows="9"></textarea>
+          <textarea id="modalPromptText" rows="7"></textarea>
         </div>
-
         <div class="step-box">
           <div class="step-header">
-            <span class="step-badge">第 2 步</span>
-            <strong>将 Gemini 网页版生成的总结粘贴到这里，保存入库</strong>
+            <span class="step-badge">2</span>
+            <strong>粘贴 Gemini 总结并保存</strong>
           </div>
-          <textarea id="modalReplyText" rows="9" placeholder="在 Gemini 网页版粘贴提问后，将 Gemini 的回答复制到这里..."></textarea>
+          <textarea id="modalReplyText" rows="7" placeholder="把 Gemini 的回答粘贴到这里..."></textarea>
         </div>
       </div>
-
       <div class="modal-footer">
         <span id="modalStatus" class="muted"></span>
-        <div>
-          <button id="btnCancelModal" class="btn btn-ghost">关闭</button>
-          <button id="btnSaveSummary" class="btn btn-accent">💾 保存总结到论文库</button>
+        <div style="display:flex;gap:8px;">
+          <button id="btnCancelModal" class="btn btn-ghost btn-sm">关闭</button>
+          <button id="btnSaveSummary" class="btn btn-accent btn-sm">💾 保存入库</button>
         </div>
       </div>
     </div>
   </div>
+
+  <!-- ===================== BOTTOM 4-TAB NAVIGATION BAR (XHS / Douyin Style) ===================== -->
+  <nav class="bottom-nav">
+    <button class="bnav-item active" data-tab="papers">
+      <span class="bnav-icon">📖</span>
+      <span class="bnav-label">日报</span>
+    </button>
+    <button class="bnav-item" data-tab="topics">
+      <span class="bnav-icon">🎯</span>
+      <span class="bnav-label">专题</span>
+    </button>
+    <button class="bnav-item" data-tab="sources">
+      <span class="bnav-icon">🛰</span>
+      <span class="bnav-label">期刊</span>
+    </button>
+    <button class="bnav-item" data-tab="settings">
+      <span class="bnav-icon">👤</span>
+      <span class="bnav-label">我的</span>
+    </button>
+  </nav>
 
   <div id="toast" class="toast hidden"></div>
   <script src="/static/app.js"></script>
