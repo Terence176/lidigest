@@ -1,0 +1,20 @@
+name: LiDigest
+options:
+  bundleIdPrefix: com.lidigest
+  deploymentTarget:
+    iOS: "16.0"
+targets:
+  LiDigest:
+    type: application
+    platform: iOS
+    sources:
+      - path: LiDigest
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.lidigest.ios
+        INFOPLIST_FILE: LiDigest/Info.plist
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        SWIFT_VERSION: "5.9"
+        TARGETED_DEVICE_FAMILY: "1,2"
+        MARKETING_VERSION: "1.0.0"
+        CURRENT_PROJECT_VERSION: "1"
