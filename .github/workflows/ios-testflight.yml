@@ -1,6 +1,12 @@
 name: Build & Upload LiDigest iOS to TestFlight
 
 on:
+  push:
+    branches:
+      - main
+    paths:
+      - "ios-app/**"
+      - ".github/workflows/ios-testflight.yml"
   workflow_dispatch:
     inputs:
       bundle_id:
@@ -38,7 +44,7 @@ jobs:
       - name: Generate Xcode project
         working-directory: ios-app
         env:
-          APP_BUNDLE_ID: ${{ inputs.bundle_id }}
+          APP_BUNDLE_ID: ${{ inputs.bundle_id || 'com.zhd.lidigest' }}
           BUILD_NUMBER: ${{ github.run_number }}
         run: |
           sed -i '' "s/PRODUCT_BUNDLE_IDENTIFIER: .*/PRODUCT_BUNDLE_IDENTIFIER: ${APP_BUNDLE_ID}/" project.yml
@@ -48,7 +54,7 @@ jobs:
       - name: Archive iOS App (Unsigned, signed during App Store Export)
         working-directory: ios-app
         env:
-          APP_BUNDLE_ID: ${{ inputs.bundle_id }}
+          APP_BUNDLE_ID: ${{ inputs.bundle_id || 'com.zhd.lidigest' }}
           APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
           BUILD_NUMBER: ${{ github.run_number }}
         run: |
